@@ -149,6 +149,9 @@ def compute_reach(indptr, indices, p, R, seed, max_depth=-1,
     mean_spread = total / (N * R)
     kind = force_kind or ("csr" if total <= max_csr_entries else "bits")
     if kind == "bits":
+        n_bytes = N * R * ((N + 63) // 64) * 8
+        if n_bytes > 4e9:
+            raise MemoryError(f"bitset reachability needs {n_bytes / 1e9:.1f} GB; lower R")
         log.info("reach: %d entries > %d, using bitsets", total, max_csr_entries)
         bits = _reach_bits(indptr, indices, live, max_depth, (N + 63) // 64)
         return Reach(N=N, R=R, kind="bits", mean_spread=mean_spread, bits=bits)

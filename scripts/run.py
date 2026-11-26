@@ -38,7 +38,7 @@ def main():
     if "im" in cfg.methods:
         comp = paired_comparisons(results, cfg.primary_k, n_boot=cfg.n_boot, n_perm=cfg.n_perm)
         comp.to_csv(out / f"comparisons_k{cfg.primary_k}.csv", index=False)
-        print(f"Paired comparisons at k={cfg.primary_k} (CI resamples conversations):\n", comp)
+        print(f"Paired comparisons at k={cfg.primary_k} (CI resamples clusters: conversation for LoCoMo, question otherwise):\n", comp)
 
 
 if __name__ == "__main__":

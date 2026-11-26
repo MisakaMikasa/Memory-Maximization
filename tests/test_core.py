@@ -5,7 +5,7 @@ import pytest
 
 from memmax.data.locomo import parse_evidence
 from memmax.diffusion import compute_reach, reach_reference, sample_uniforms
-from memmax.graph import build_knn_graph, dense_probs, edge_probs, from_adjacency
+from memmax.graph import build_knn_graph, edge_probs, from_adjacency
 from memmax.selection import (HybridOracle, IMBitsOracle, IMCsrOracle, OneHopOracle, celf,
                               im_oracle, mmr, naive_greedy, ppr_scores)
 from memmax.weights import candidate_pools, query_weights
@@ -66,7 +66,7 @@ def test_depth1_matches_onehop():
     g, p, w = random_graph(N=40, lam=0.5)
     S = [3, 17, 25]
     reach = compute_reach(g.indptr, g.indices, p, 20_000, 2, max_depth=1)
-    o_im, o_1h = IMCsrOracle(reach, w), OneHopOracle(dense_probs(g, p), w)
+    o_im, o_1h = IMCsrOracle(reach, w), OneHopOracle(g.indptr, g.indices, p, w)
     for s in S:
         assert abs(o_im.gain(s) - o_1h.gain(s)) < 0.05 * max(o_1h.gain(s), 1)
         o_im.commit(s)
@@ -116,8 +116,7 @@ def test_celf_equals_greedy(kind):
     for seed in range(3):
         g, p, w = random_graph(seed=seed)
         reach = compute_reach(g.indptr, g.indices, p, 300, seed)
-        P = dense_probs(g, p)
-        mk = (lambda: im_oracle(reach, w)) if kind == "im" else (lambda: OneHopOracle(P, w))
+        mk = (lambda: im_oracle(reach, w)) if kind == "im" else (lambda: OneHopOracle(g.indptr, g.indices, p, w))
         cands = np.arange(g.N)
         s_celf, g_celf = celf(mk(), cands, 15, w)
         s_naive, g_naive = naive_greedy(mk(), cands, 15, w)
@@ -202,3 +201,23 @@ def test_parse_evidence():
     assert parse_evidence(["D8:6; D9:17"]) == ["D8:6", "D9:17"]
     assert parse_evidence(["D:11:26", "D30:05", "D"]) == ["D11:26", "D30:5"]
     assert parse_evidence(["D9:1 D4:4 D4:6"]) == ["D9:1", "D4:4", "D4:6"]
+
+
+def test_chunk_article():
+    from memmax.data.multihop_rag import chunk_article
+    body = " ".join(f"Sentence number {i} has five words." for i in range(10))  # 6 words each
+    spans = chunk_article(body, 13)
+    assert all(len(body[s:e].split()) <= 13 for s, e in spans)
+    assert " ".join(body[s:e] for s, e in spans) == body  # covers the body exactly, in order
+
+
+def test_metrics_alternatives():
+    from memmax.metrics import selection_metrics
+    S = np.eye(10)
+    group = np.array([0, 0, 0, 1, 1, 1, 2, 2, 2, 2])
+    nw = np.ones(10, dtype=int)
+    ev = [[1, 2], [7]]                              # item 1 satisfied by row 1 or 2
+    m = selection_metrics([2, 5], ev, S, group, nw)
+    assert m["recall"] == 0.5 and m["full_hit"] == 0.0
+    m = selection_metrics([0, 8], ev, S, group, nw)
+    assert m["recall"] == 0.0 and m["recall_lenient"] == 1.0 and m["recall_group"] == 1.0

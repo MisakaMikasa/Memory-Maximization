@@ -37,7 +37,7 @@ def summarize(name, res):
     out = pd.DataFrame({
         "recall@5": k5.groupby("method").recall.mean(),
         "recall@10": k10.groupby("method").recall.mean(),
-        "multihop@5": k5[k5.category_name == "multi-hop"].groupby("method").recall.mean(),
+        "multihop@5": k5[k5.category == "multi-hop"].groupby("method").recall.mean(),
         "redund@5": k5.groupby("method").redundancy.mean(),
     }).reset_index()
     out.insert(0, "run", name)
@@ -53,7 +53,7 @@ def main():
             res, sel, meta = run(cfg)
             save(cfg, res, sel, meta)
             s = summarize(name, res)
-            conv = meta["conversations"]
+            conv = meta["stores"]
             s["deg_mean"] = sum(c["deg_mean"] for c in conv) / len(conv)
             s["deg_max"] = max(c["deg_max"] for c in conv)
             s["edge_param"] = meta.get("edge_param")

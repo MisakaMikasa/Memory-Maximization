@@ -1,0 +1,19 @@
+# LongMemEval-S (cleaned): one haystack of ~490 chat turns per question.
+name: lme_primary
+dataset: longmemeval
+data_path: data/raw/longmemeval/longmemeval_s_cleaned.json
+include_date: true
+embed_model: BAAI/bge-small-en-v1.5
+k_nn: 10
+edge_scheme: lambda_cos
+edge_param: auto
+target_spread: 10.0
+calib_max_stores: 50
+R: 1000
+gamma: 2.0
+normalize: minmax
+methods: [topk, mmr, ppr, onehop, im, hybrid]
+pool_size: 100
+k_max: 20
+ks: [3, 5, 10, 20]
+primary_k: 10

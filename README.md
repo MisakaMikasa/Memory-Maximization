@@ -20,10 +20,13 @@ python scripts/run.py --config configs/primary.yaml
 python scripts/run.py --set gamma=4 name=g4     # override any config key
 python scripts/ablate.py edge gamma depth       # ablation grid
 python scripts/explore.py hubs mmr hybrid       # exploratory suites (not the frozen primary setting)
+python scripts/sweep.py --config configs/multihop_rag.yaml --run "top20 weight_top_m=20" --run "thr05 weight_threshold=0.5"
 python scripts/bench.py                         # timing per component
 ```
 
-Methods (`methods` in the config): `topk`, `mmr`, `ppr`, `onehop`, `im`, `hybrid`.
+Datasets (`dataset` in the config): `locomo` ([configs/primary.yaml](configs/primary.yaml)), `multihop_rag` ([configs/multihop_rag.yaml](configs/multihop_rag.yaml)), `longmemeval` ([configs/longmemeval.yaml](configs/longmemeval.yaml)). Download sources are listed in [HANDOFF.md](HANDOFF.md).
+
+Methods (`methods` in the config): `topk`, `mmr`, `ppr`, `onehop`, `im`, `hybrid`, `hybrid_onehop`.
 
 Exploratory options, all off by default so the primary setting is unchanged:
 

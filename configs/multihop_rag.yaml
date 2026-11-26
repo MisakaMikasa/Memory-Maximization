@@ -1,0 +1,20 @@
+# MultiHop-RAG: one shared store of ~150-word article chunks; 2-4 evidence facts per query.
+# Same graph / edge / weight / selection settings as the LoCoMo primary setting.
+name: mhr_primary
+dataset: multihop_rag
+data_path: data/raw/multihop_rag
+chunk_words: 150
+include_date: true        # chunk header: [source, date] title:
+embed_model: BAAI/bge-small-en-v1.5
+k_nn: 10
+edge_scheme: lambda_cos
+edge_param: auto
+target_spread: 10.0
+R: 1000
+gamma: 2.0
+normalize: minmax
+methods: [topk, mmr, ppr, onehop, im, hybrid]
+pool_size: 100
+k_max: 20
+ks: [3, 5, 10, 20]
+primary_k: 10             # 2-4 evidence items per query

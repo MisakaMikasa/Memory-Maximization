@@ -1,5 +1,7 @@
 # Frozen primary setting (plan.md section 3). Do not tune these on recall.
 name: primary
+dataset: locomo
+data_path: data/raw/locomo10.json
 embed_model: BAAI/bge-small-en-v1.5
 include_date: true
 include_caption: true

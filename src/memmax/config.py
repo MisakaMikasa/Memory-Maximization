@@ -12,14 +12,18 @@ class Config:
     name: str = "primary"
 
     # data
+    dataset: str = "locomo"            # locomo | multihop_rag | longmemeval
     data_path: str = "data/raw/locomo10.json"
-    include_date: bool = True          # prefix memories with "[session date]"
-    include_caption: bool = True       # append image captions to image turns
+    include_date: bool = True          # prefix memories with date (MultiHop-RAG: source, date, title)
+    include_caption: bool = True       # LoCoMo: append image captions to image turns
+    chunk_words: int = 150             # MultiHop-RAG: max words per chunk
+    max_stores: int | None = None      # LongMemEval: limit number of questions (debugging)
 
     # embeddings
     embed_model: str = "BAAI/bge-small-en-v1.5"
     query_prefix: str = "Represent this sentence for searching relevant passages: "
     embed_batch_size: int = 64
+    embed_max_seq_len: int = 256       # tokens; longer texts are truncated
 
     # graph
     k_nn: int = 10                     # neighbours per node before symmetrization
@@ -30,17 +34,20 @@ class Config:
     edge_param: float | str = "auto"   # lambda (lambda_cos) or c (uniform); "auto" = calibrate
     target_spread: float = 10.0        # calibration target: mean single-seed spread (incl. seed)
     R_calib: int = 200                 # live-edge samples used for calibration
+    calib_max_stores: int = 50         # calibrate on at most this many stores (LongMemEval has 470)
 
     # diffusion
     R: int = 1000                      # live-edge samples for selection
     seed: int = 0
     max_depth: int = -1                # cascade depth cap; -1 = unlimited
-    max_csr_entries: int = 50_000_000  # above this, switch reachability to packed bitsets
+    max_csr_entries: int = 100_000_000 # above this, switch reachability to packed bitsets
+    cache_reach: bool = False          # reachability takes ~0.1-1 s per store; caching costs disk
 
     # query weights
     gamma: float = 2.0
     normalize: str = "minmax"          # minmax | none
     weight_threshold: float = 0.0      # zero out weights below this (after gamma)
+    weight_top_m: int | None = None    # keep weights only for each query's top-M memories
     specificity: bool = False          # multiply weights by k / k-occurrence (down-weight hubs)
 
     # selection

@@ -164,22 +164,52 @@ def mmr(rel: np.ndarray, S: np.ndarray, cands: np.ndarray, k: int, lam: float) -
     return out
 
 
-class OneHopOracle:
-    """Exact one-hop coverage. q[v] = prob. v is still uncovered = prod_s (1 - p_sv)."""
+@njit(cache=True)
+def _onehop_gain(ip, ix, p, wq, c):
+    s = wq[c]                                  # a seed covers itself with probability 1
+    for e in range(ip[c], ip[c + 1]):
+        s += p[e] * wq[ix[e]]
+    return s
 
-    def __init__(self, P: np.ndarray, w: np.ndarray):
-        self.P = P                 # (N, N), diagonal 1
-        self.w = w
-        self.q = np.ones(P.shape[0])
+
+@njit(parallel=True, cache=True)
+def _onehop_gains(ip, ix, p, wq, cands):
+    out = np.empty(cands.size)
+    for i in prange(cands.size):
+        out[i] = _onehop_gain(ip, ix, p, wq, cands[i])
+    return out
+
+
+@njit(cache=True)
+def _onehop_commit(ip, ix, p, w, q, wq, s):
+    q[s] = 0.0
+    wq[s] = 0.0
+    for e in range(ip[s], ip[s + 1]):
+        v = ix[e]
+        q[v] *= 1.0 - p[e]
+        wq[v] = w[v] * q[v]
+
+
+class OneHopOracle:
+    """Exact one-hop coverage on the sparse graph: sum_v w(v) * (1 - prod_{s in S} (1 - p_sv)).
+
+    q[v] = probability v is still uncovered; wq = w * q.
+    """
+
+    def __init__(self, indptr: np.ndarray, indices: np.ndarray, p: np.ndarray, w: np.ndarray):
+        self.ip, self.ix, self.p = indptr, indices, p.astype(np.float64)
+        self.w = w.astype(np.float64)
+        self.q = np.ones(w.size)
+        self.wq = self.w.copy()
 
     def gains(self, cands):
-        return self.P[cands] @ (self.w * self.q)
+        return _onehop_gains(self.ip, self.ix, self.p, self.wq, np.ascontiguousarray(cands, dtype=np.int64))
 
     def gain(self, c):
-        return float(self.P[c] @ (self.w * self.q))
+        return _onehop_gain(self.ip, self.ix, self.p, self.wq, c)
 
     def commit(self, s):
-        self.q *= 1.0 - self.P[s]
+        _onehop_commit(self.ip, self.ix, self.p, self.w, self.q, self.wq, s)
 
 
 # ----------------------------------------------------------------------------- greedy drivers
