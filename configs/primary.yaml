@@ -1,0 +1,21 @@
+# Frozen primary setting (plan.md section 3). Do not tune these on recall.
+name: primary
+embed_model: BAAI/bge-small-en-v1.5
+include_date: true
+include_caption: true
+k_nn: 10
+edge_scheme: lambda_cos
+edge_param: auto        # calibrated so mean single-seed spread = target_spread
+target_spread: 10.0
+R_calib: 200
+R: 1000
+seed: 0
+max_depth: -1
+gamma: 2.0
+normalize: minmax
+methods: [topk, ppr, onehop, im]
+pool_size: 100
+k_max: 20
+ks: [3, 5, 10, 20]
+ppr_alpha: 0.85
+primary_k: 5
